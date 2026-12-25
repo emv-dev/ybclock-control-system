@@ -1,12 +1,39 @@
-# Note
-This is the public edition of the Ytterbium Clock Labs Control system. It has the most recent changes removed for privacy reasons. Some interesting features: 
+# ybclock-control-system
 
-* RFRabiCoil Class: Automatically simulates the atomic spins given experimental commands. Keeps track of the atoms with parameters guaranteed to follow reality!
-* Laser Class: A unified way to control lasers. Calibrate once, and all lasers will have the identical response!
-* ExperimentalCavity Class: Treat the experimental cavity the way a physicist does, as one object you can `.scan` across.
+The experiment-control and analysis software I rewrote (v1.x) for the **ytterbium optical-clock / cavity-QED
+experiment** in Vladan Vuletić's group at MIT, built on the [labscript suite](https://github.com/labscript-suite).
+It programs the hardware timing for every experimental cycle, analyzes the data as it comes in,
+and closes the loop with machine-learning optimization. This is the public edition: the most
+recent changes are left out for privacy.
 
-This repository is here to showcase my work.
-# Intro
+## What's in it
+
+- **Physics-aware device classes.** Hardware is modelled the way a physicist thinks about it:
+  - `Laser`: one calibrated interface for every laser, so calibrate once and all respond identically.
+  - `ExperimentalCavity`: treat the optical cavity as one object you can `.scan()` across.
+  - `RFRabiCoil`: simulates the atomic spin state as RF pulses are scheduled, so a sequence always
+    knows where the atoms' spins should be.
+- **Composable sequences.** Experimental sequences are built from reusable subsequences, with
+  calibrations stored in shared globals and metadata recorded with every shot.
+- **Analysis pipeline.** `analysis/` has 60+ scripts for photon counting, cavity scans and
+  ringdowns, MOT imaging, spin-squeezing measurements, and long-term drift tracking, with
+  multiprocess versions for large datasets.
+- **Closed-loop optimization.** Integration with [M-LOOP](https://github.com/michaelhush/M-LOOP)
+  lets a neural-network learner choose the next experimental parameters, run the shot, score it
+  and repeat (`analysis/analysislib-mloop`, `feedback/`). Simple feedback loops keep
+  calibrations such as atom number and cavity frequency locked between runs.
+- **Engineering practice for a lab:** hardware versioning (`HW_VERSIONING.md`), a bug log
+  (`BUGS.md`), unit tests for sequences (`test_sequences/`) and pdoc-generated documentation.
+
+This experience led to my later open-source packages
+[mloopforml](https://github.com/emv-dev/mloopforml) (M-LOOP for ML hyperparameters) and
+[atom-cavity-sim](https://github.com/emv-dev/atom-cavity-sim).
+
+## Lab handbook
+
+The rest of this page is the original guide written for the lab's grad students.
+
+## Intro
 Welcome to Ybclock Labscript Edition!
 
 See the Feature List for what we've built and what you can do. Make sure you
@@ -17,7 +44,7 @@ students aren't around.
 If you find an interesting bug, that keeps you occupied for a couple of days,
 stick it in `Bugs.md`.
 
-# How to Edit & Build the Documentation
+## How to Edit & Build the Documentation
 
 Documentation shall be performed using 'pdoc', as it is simple. Perfect for grad
 students. Built Documentation is stored in '/html'. (This is is the README.md)
@@ -45,7 +72,7 @@ is on an anaconda install.
 
 If you wish to build documentation see `labscriptlib.html` for more.
 
-# Opening Labscript
+## Opening Labscript
 
 For labscript to function properly it must be opened in order. 
 
@@ -53,13 +80,13 @@ For labscript to function properly it must be opened in order.
 2. `BLACS`
 3. `Lyse`
 
-# Recommended Programming Environment (Sublime Text)
+## Recommended Programming Environment (Sublime Text)
 
 Use Sublime Text, and Sublime Merge for a fantastic text editor and repository
 manager respectively.  Use the elasticTabstops package in Sublime Text! Very
 useful for maintaining readable code.
 
-## Renaming a Variable
+### Renaming a Variable
 
 Occasionally, you need to rename a channel, either to improve clarity or to
 reflect an update. A multi-file search and replace is ideal for this, and
@@ -78,7 +105,7 @@ in question. Check to see that find is accurate, then write down the variable
 name replacement. Double check the replacement spelling. Commit after the
 change. This way it's easy to revert any unforseen incidents.
 
-# Feature List
+## Feature List
 
 This implementation of labview was developed by the most fundamental feature
 to the most obscure. It's thus how this list is ordered, which will help users
@@ -93,7 +120,7 @@ documentation.
 
 
 
-## Virtual Environments
+### Virtual Environments
 
 I am not familiar with the use of virtual environments. I know only that they 
 are used to maintain independent versions of different programs. 
@@ -115,7 +142,7 @@ I'm using conda to manage virtual environments I believe. They are used via
 how this virtual environment management is implemented. See [the labscript docs](https://docs.labscriptsuite.org/en/stable/installation/regular-anaconda/) for
 more. Hopefully, that link won't break in the future.
 
-## Working with HDF files
+### Working with HDF files
 
 HDF files are nice, they're sort of like zip files, in that they are one file
 that can hold "groups" which are just like Windows Folders, and "datasets"
@@ -142,15 +169,15 @@ it makes it to mess things up.
 It definitely does not protect against 3rd Party Programs from reading an HDF
 file simultaneously and causing corruption.
 
-## Organized Sequence Structure
-### Using Sequences
+### Organized Sequence Structure
+#### Using Sequences
 
 Open up `runmanager (ybclock)` and select the sequence you want. (De)select
 run/view shots as you please. 
 
 For testing compilation, turn off run/view shot then engage.
 
-### Sequence File Structure
+#### Sequence File Structure
 
 Sequence files can be stored anywhere. The way they import modules makes them
 free to be wherever. So you can use whatever folder structure you desire to
@@ -158,7 +185,7 @@ organize the large number of sequences that will arise in the future.
 
 I have them in `ybclock.sequences`
 
-### Subsequence File Structure
+#### Subsequence File Structure
 
 The sequence must be defined in compartmentalized sections. That means a file
 for a the Loading Sequence, maybe a file for the green mot, maybe for the blue.
@@ -172,7 +199,7 @@ See 'loading_sequence.py' for a good example. It has a function in there you can
 constant mode to optimize the mot by hand you can, as there is a second block
 for allowing compilation by run manager.
 
-## Adding Devices
+### Adding Devices
 
 If you add a new device, it can be defined in either the virtual environment
 directory of `labscript_devices` or the local directory
@@ -188,7 +215,7 @@ smaller resets in each of the programs. Try it, but if it fails you know why.
 
 If you edit `labscript_devices`, you definitely need to reset the whole program.
 
-## Using Metadata (Essential)
+### Using Metadata (Essential)
 
 Labscript was designed for BEC/Fermi gas type experiments that involve
 manipulation of quantum gases. Such experiments are typically probed via
@@ -241,7 +268,7 @@ techniques for saving data: for example, in lyse, one can use
 `run.save_result()`, or in the sequence generation side
 `compiler.shot_properties`. 
 
-## Simple Calibrations
+### Simple Calibrations
 
 Labscript implements a way for using calibrations. Our first attempt at this
 was with a VCO. Simone wanted to implement the calibrations in globals. In
@@ -251,14 +278,14 @@ good practice to store the calibration data in the script where the
 calibration is defined. See
 `labscriptlib.ybclock.connection_functions.calibrations` for details.
 
-### How do we define Calibrations
-### Where are they stored
+#### How do we define Calibrations
+#### Where are they stored
    
    For labscript 3.0.0, they have sto be stored with all the other base code
    of the virtual environment... unfortunately.
 
 
-### Where can they be stored
+#### Where can they be stored
 
    For labscript 3.1, I believe they improved the freedom in importing different calibrations.
 
@@ -268,9 +295,9 @@ calibration is defined. See
    labscriptlib)`. See [this mailing list email]
    (https://groups.google.com/g/labscriptsuite/c/w4v_PtgMAn0).
 
-### How do we use them in Labscript?
+#### How do we use them in Labscript?
 
-## Class-Based Cavity Scan/Photon Counter/Data Management
+### Class-Based Cavity Scan/Photon Counter/Data Management
 
 Using Classes, we can make an object `ExperimentalCavity()` that: keeps track
 of *start* pulses sent to the Photon Counting Card -- this lets us keep track
@@ -288,7 +315,7 @@ This class takes advantage of the ability to use metadata researched above.
 For an example of the wonderful simplicity this gives the analysis, see
 `ybclock.analysis.scripts.cavity_scan_analysis`.
 
-## Analysis/Run Creation On A Different Computer
+### Analysis/Run Creation On A Different Computer
 
 To take a load off of the current aging computer, we're going to take
 advantage of labscripts ability to run across multiple computers. 
@@ -308,7 +335,7 @@ To ensure a connection, one needs to change the `.ini` files stored in the
 `%USERPROFILE%\labscript-suite\labconfig\` to ensure they both look for the
 same secret key and the correct IP addresses for the `[servers]`.
 
-## Simple Feedback Loops
+### Simple Feedback Loops
 
 One feature we need is to perform feedback on measured atom data and adjust
 future experiments accordingly. 
@@ -318,12 +345,12 @@ cavity frequency and adjusting the bridging frequency for the 759nm laser.
 This allows us to position the experimental cavity to be on resonance with the
 atoms.
 
-## MLOOP
+### MLOOP
 
 MLOOP is a Machine Learning Based optimization suite for optimizing
 experiments.
 
-### How it Works (Top Level)
+#### How it Works (Top Level)
 
 MLOOP is an external program to Labscript. Ultimately, it is a program that
 plays the role of the graduate student. So think of it in that way, we first
@@ -334,7 +361,7 @@ MLOOPs config file.
  * Running MLOOP
     * Sets the parameters, runs labscript, analyzes the results and repeats. 
 
-### How to Use It (Mid Level)
+#### How to Use It (Mid Level)
 
 Our scripts for making config files are stored in `scripts\mloop\`. Building
 them will generate a local MLOOP config file, i.e., in the same directory.
@@ -355,7 +382,7 @@ If you need to stop MLOOP halfway, but still want to find out the best
 parameters out of the batch, I wrote a script that pulls the experiment with
 the best parameters `analysis/scripts/meta/find_best_mloop_sequences.py`.
 
-### Simple Use Case Tutorial
+#### Simple Use Case Tutorial
 
 In `scripts/mloop`, run `python mloop_config_....py`. Close and reopen
 `optimizations.h5` globals in runmanager, `mloop_config...py` edits them. Activate all the subgroups.
@@ -365,7 +392,7 @@ repeat in BLACS. Hit `Run multishot analysis`. Hooray~ You got MLOOP
 working!
 
 
-## Hardware Versioning
+### Hardware Versioning
 
 The idea for the version number is to separate mutually exclusive hardware
 wirings. For example when we use something that was driving the mot now drives
@@ -378,30 +405,30 @@ If however we are installing new channels without disconnecting old channels
 , then the hardware version shall remain the same, and the git shall account
 for improvements and new connections.
 
-#Future Features
+## Future Features
 
 
-### Update MLOOP Configuration Method
+#### Update MLOOP Configuration Method
 
 To facilitate testing and future usage, we need to improve the horrible
 configuration method currently in use by analysislib-mloop. It uses the .ini
 file instead of the Python API given by MLOOP.
 
-## MLOOP + Feedback Compatibility
+### MLOOP + Feedback Compatibility
 
 Both MLOOP and Simple Feedback loops rely on using the labscript `remote`
 module. Something is going on that prevents the `remote` module being
 accessed from multiple scripts. The error manifests as the globals file
 getting corrupted(?) and causing runmanager to hang.
 
-## Rabi Pulse Tracker
+### Rabi Pulse Tracker
 
 To help catch unforseen errors, I am going to develop a class that keeps track
 of the location of the two-level atoms, to see if there is spurious
 rotations, uncalibrated magnetic fields, or stray light beams messing with
 our atoms.
 
-## Unit Under Tests Modules
+### Unit Under Tests Modules
 
 Unit Under Tests are a concept from software development to help catch bugs,
 they also help in development by clarifying what it is that you're trying to
@@ -413,7 +440,7 @@ correct.
 
 It can gather statistics to quantify the failure rate.
 
-### What do I do when I do a major change?
+#### What do I do when I do a major change?
 
 Change the git branch number. Change it from `master` to `v2.x`, and `v2.x`
 to `v3.x`. This way there's a clear cut divide between massive hardware versions.
