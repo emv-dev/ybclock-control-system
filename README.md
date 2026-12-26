@@ -6,6 +6,10 @@ It programs the hardware timing for every experimental cycle, analyzes the data 
 and closes the loop with machine-learning optimization. This is the public edition: the most
 recent changes are left out for privacy.
 
+![The main vacuum chamber around the experimental cavity, with the bias, MOT and fast AC coils, the Yb oven, the cavity heater and thermistor, and the cooling and MOT beams labelled](connection_functions/imgs/chamber.png)
+
+*The part of the apparatus these sequences drive: the vacuum chamber around the experimental cavity.*
+
 ## What's in it
 
 - **Physics-aware device classes.** Hardware is modelled the way a physicist thinks about it:
